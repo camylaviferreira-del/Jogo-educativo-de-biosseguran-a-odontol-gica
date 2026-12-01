@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rota da Biossegurança</title>
+<style>
+:root{--navy:#173b48;--pink:#d978a2;--blue:#438dc9;--green:#3b9b78;--purple:#8b70c9;--cream:#f4efe5}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f6f3ed;color:#24343a}
+header{background:var(--navy);color:white;text-align:center;padding:25px 15px}
+header h1{margin:8px 0;font-size:clamp(24px,4vw,38px);letter-spacing:1px}header p{margin:5px;color:#d8e8e7}
+main{max-width:1050px;margin:22px auto;padding:0 14px}
+.panel{background:white;border-radius:16px;padding:20px;box-shadow:0 3px 14px #193b4814;margin-bottom:18px}
+h2{margin-top:0;color:var(--navy)}button,select{font-size:16px;border:0;border-radius:10px;padding:12px 16px;cursor:pointer}
+button{background:var(--navy);color:white;font-weight:bold}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#e8edf0;color:#24343a}.success{background:#31815f}.danger{background:#b64d59}.pink{background:#f8e6ee;color:#873d61}
+.setup-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.setup-row select{border:1px solid #ccd5d7;background:white}
+.team-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:15px 0}
+.team-chip{padding:12px;border-radius:10px;font-weight:bold}.team-chip span{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+#game{display:none}.turn{padding:15px;border-radius:12px;background:#eaf1f2;margin-bottom:15px}
+.turn h2{margin:0 0 5px}.board{background:#e9e3d6;padding:12px;border-radius:15px}
+.board-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{min-height:90px;border:2px solid #d0d0c7;border-radius:10px;background:white;padding:8px;display:flex;flex-direction:column;justify-content:space-between}
+.cell:nth-child(even){background:#dcebe5}.cell.finish{background:#f6df9d;border-color:#c69b3d}
+.cell-top{display:flex;justify-content:space-between;font-size:12px;color:#52615b;font-weight:bold}
+.pawns{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:25px}
+.pawn{width:24px;height:24px;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px #555;display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:bold}
+.cell small{text-align:center;color:#59655e}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.card{border-radius:14px;padding:18px;margin-top:12px}.case{background:#fce8f0;border:1px solid #e8c5d3}.question{background:#e8f2fb;border:1px solid #bfd6eb}
+.card h3{margin:0 0 10px}.case h3{color:#914468}.question h3{color:#315f8c}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:150px}
+.answer{border-top:1px solid #b9d2e9;margin-top:14px;padding-top:12px}
+.score-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.score-item{padding:12px;border-radius:10px;background:#f2f4f4;display:flex;justify-content:space-between;gap:8px}
+.hidden{display:none!important}.notice{padding:13px;border-radius:10px;background:#fff2d5;color:#684d1c;margin-top:12px}
+.winner{text-align:center;background:#e3f4eb;padding:25px;border-radius:15px;color:#226d4c}
+footer{text-align:center;color:#667;margin:25px 0;font-size:13px}
+@media(max-width:600px){.cell{min-height:78px;padding:5px}.cell small{font-size:10px}.board{padding:7px}.board-grid{gap:5px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div>🦷 🎲</div>
+  <h1>ROTA DA BIOSSEGURANÇA</h1>
+  <p>O desafio da clínica segura</p>
+</header>
+<main>
+<section id="setup" class="panel">
+  <h2>Prepare as equipes</h2>
+  <p>Escolha de 2 a 4 equipes. Uma pessoa será responsável por controlar o jogo e revelar os gabaritos.</p>
+  <div class="setup-row">
+    <label for="teamCount"><b>Número de equipes:</b></label>
+    <select id="teamCount"><option value="2">2 equipes</option><option value="3">3 equipes</option><option value="4">4 equipes</option></select>
+    <button id="startBtn">▶ Iniciar jogo</button>
+  </div>
+  <div id="teamPreview" class="team-setup"></div>
+  <p><b>Regras:</b> cada equipe recebe um caso clínico. Na sua vez, responde à pergunta azul. Acertou? Avança uma casa. Errou? O mediador revela a explicação e a equipe não avança. Ao chegar à última casa, a equipe precisa explicar a conduta completa do caso recebido.</p>
+</section>
+
+<section id="game" class="panel">
+  <div id="turnBanner" class="turn"></div>
+  <h2>Tabuleiro</h2>
+  <div class="board">
+    <div id="boardGrid" class="board-grid"></div>
+    <div id="legend" class="legend"></div>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="caseBtn">🩷 Ver caso clínico da equipe</button>
+    <button class="secondary" id="restartBtn">↻ Reiniciar partida</button>
+  </div>
+  <div id="caseArea"></div>
+  <div id="questionArea"></div>
+  <h2 style="margin-top:22px">Placar</h2>
+  <div id="scoreboard" class="score-list"></div>
+  <div id="winnerArea"></div>
+</section>
+<footer>Jogo educativo. Em situações reais, siga o protocolo vigente do serviço e procure avaliação profissional urgente.</footer>
+</main>
+<script>
+const teams=[
+ {name:"Equipe Rosa",color:"#d978a2",light:"#fce7f0"},
+ {name:"Equipe Azul",color:"#438dc9",light:"#e5f1fc"},
+ {name:"Equipe Verde",color:"#3b9b78",light:"#e3f5ed"},
+ {name:"Equipe Roxa",color:"#8b70c9",light:"#eee9fa"}
+];
+const cases=[
+["Respingo no olho","Durante um procedimento, um respingo de sangue atingiu o olho de uma estudante. O que ela deve fazer primeiro?","Lavar imediatamente o olho com água ou soro fisiológico, comunicar o ocorrido e buscar avaliação urgente."],
+["Perfuração com agulha","Após aplicar a anestesia, uma estudante perfurou o dedo com a agulha usada. Como deve cuidar do local?","Lavar imediatamente com água e sabão, sem apertar a ferida. Comunicar o acidente e buscar avaliação urgente."],
+["Corte na limpeza","Ao limpar a bandeja, um auxiliar se cortou com uma lâmina usada. Uma colega sugeriu passar água sanitária. Qual é a conduta correta?","Lavar com água e sabão, evitar substâncias irritantes, comunicar o acidente e buscar avaliação urgente."],
+["Sangue sobre uma ferida","Uma gota de sangue caiu sobre uma rachadura na pele da mão de uma estudante. Ela acha que só existe risco quando há perfuração. O que vocês orientariam?","O contato com pele lesionada também merece avaliação. Lavar com água e sabão, comunicar a exposição e buscar avaliação urgente."],
+["Paciente já foi embora","Uma estudante se perfurou com uma agulha usada, mas o paciente já saiu da clínica. Ela deve esperar o retorno dele para procurar atendimento?","Não. Deve buscar avaliação imediatamente. A equipe pode tentar identificar e abordar a pessoa-fonte em paralelo."],
+["Paciente recusou o teste","Após um acidente, o paciente foi orientado sobre os exames e preferiu não fazê-los. Como a equipe deve conduzir a situação?","Respeitar a decisão, preservar o sigilo e conduzir a avaliação da pessoa exposta como exposição com fonte desconhecida."],
+["Vacinação sem comprovante","Um estudante se perfurou com um instrumento usado. Ele lembra que tomou vacina contra hepatite B, mas não tem comprovante nem resultado de anti-HBs. O que deve informar no atendimento?","Deve relatar o histórico de vacinação e a falta de comprovante e de resultado. A equipe avalia a proteção e a necessidade de medidas para hepatite B."],
+["Fonte com hepatite C","Depois de um corte com instrumento usado, a equipe fica sabendo que o paciente tem hepatite C. Qual é o papel do acompanhamento?","A testagem e o acompanhamento permitem detectar precocemente uma possível infecção. O protocolo orienta acompanhamento porque não há profilaxia específica pós-exposição para hepatite C."],
+["Teste inicial negativo","Uma estudante fez os exames iniciais após uma exposição. Como o resultado veio negativo, ela pensa em faltar ao retorno. O que vocês diriam?","O exame inicial serve como referência. Ela deve comparecer aos retornos indicados para o acompanhamento clínico e laboratorial."],
+["Acidente sem registro","Uma auxiliar recebeu atendimento após se cortar com material usado, mas o acidente ainda não foi comunicado no trabalho. Qual etapa falta?","Comunicar e registrar o acidente conforme o fluxo do serviço. A equipe responsável orienta a notificação e a emissão da CAT quando aplicável."]
+];
+const questions=[
+["Luvas","Usar luvas substitui a higienização das mãos?","Não. As mãos devem ser higienizadas nos momentos indicados, inclusive após retirar as luvas."],
+["Óculos de proteção","Qual EPI protege os olhos contra respingos durante um procedimento odontológico?","Óculos de proteção."],
+["Reencape","Depois de usar uma agulha, você deve reencapá-la antes de descartar?","Não. O descarte deve ser feito sem reencapar a agulha."],
+["Coletor","Onde devem ser descartadas agulhas e lâminas usadas?","Em coletor apropriado para materiais perfurocortantes."],
+["Pele ou mucosa","O que se usa para lavar uma perfuração na pele? E um respingo nos olhos?","Na pele, água e sabão. Nos olhos, água ou soro fisiológico."],
+["Apertar a ferida","Apertar o local de uma perfuração para sair sangue é recomendado?","Não. A orientação é lavar o local sem espremer a lesão."],
+["PEP para HIV","O que significa PEP e por que a avaliação precisa ser rápida?","PEP significa profilaxia pós-exposição. A avaliação é urgente porque, quando indicada para HIV, deve ser iniciada o mais cedo possível."],
+["Hepatite B","Qual vacina ajuda a proteger a equipe odontológica contra uma das hepatites abordadas no protocolo?","A vacina contra hepatite B."],
+["Anti-HBs","O que o exame anti-HBs ajuda a verificar depois da vacinação contra hepatite B?","Ajuda a verificar a resposta de anticorpos à vacinação."],
+["Pessoa-fonte","Quem é a pessoa-fonte em um acidente com material biológico?","É a pessoa de quem veio o material biológico envolvido na exposição, como o paciente cujo sangue estava na agulha."]
+];
+let state={count:2,positions:[],scores:[],caseIds:[],turn:0,q:0,questionOpen:false,answerOpen:false,wasWrong:false,caseOpen:false,finished:false};
+const $=id=>document.getElementById(id);
+function previewTeams(){
+ const n=+$("teamCount").value;
+ $("teamPreview").innerHTML=teams.slice(0,n).map((t,i)=>`<div class="team-chip" style="background:${t.light}"><span style="background:${t.color}"></span>${t.name}</div>`).join("");
+}
+$("teamCount").addEventListener("change",previewTeams);previewTeams();
+$("startBtn").addEventListener("click",()=>{
+ state={count:+$("teamCount").value,positions:Array(+$("teamCount").value).fill(0),scores:Array(+$("teamCount").value).fill(0),caseIds:Array.from({length:+$("teamCount").value},(_,i)=>i),turn:0,q:0,questionOpen:false,answerOpen:false,wasWrong:false,caseOpen:false,finished:false};
+ $("setup").style.display="none";$("game").style.display="block";render();
+});
+function render(){
+ const t=teams[state.turn],pos=state.positions[state.turn];
+ $("turnBanner").innerHTML=`<b>Vez de ${t.name}</b><br>Casa ${pos+1} de 12 · ${state.scores[state.turn]} acertos`;
+ renderBoard();renderScore();renderCase();renderQuestion();
+}
+function renderBoard(){
+ const grid=$("boardGrid");grid.innerHTML="";
+ // Percurso em S: 1-4 na primeira linha; 8-5 na segunda; 9-12 na terceira.
+ const order=[0,1,2,3,7,6,5,4,8,9,10,11];
+ order.forEach((cell,i)=>{
+  const occupants=state.positions.map((p,k)=>p===cell?`<span class="pawn" style="background:${teams[k].color}">${k+1}</span>`:"").join("");
+  const div=document.createElement("div");div.className="cell"+(cell===11?" finish":"");
+  div.innerHTML=`<div class="cell-top"><span>CASA ${cell+1}</span><span>${cell===0?"⚑":cell===11?"🏆":"●"}</span></div><div class="pawns">${occupants}</div><small>${cell===0?"Partida":cell===11?"Chegada":cell===10?"Desafio final":"Avançar"}</small>`;
+  grid.appendChild(div);
+ });
+ $("legend").innerHTML=teams.slice(0,state.count).map((x,i)=>`<span style="--c:${x.color}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${x.color};margin-right:5px"></i>${x.name}</span>`).join("");
+}
+function renderScore(){
+ $("scoreboard").innerHTML=teams.slice(0,state.count).map((t,i)=>`<div class="score-item"><b>${t.name}</b><span>${state.scores[i]} pontos · casa ${state.positions[i]+1}</span></div>`).join("");
+}
+function renderCase(){
+ const c=cases[state.caseIds[state.turn]];
+ $("caseArea").innerHTML=state.caseOpen?`<div class="card case"><h3>🩷 ${c[0]}</h3><p>${c[1]}</p><div class="answer"><b>Gabarito para o mediador</b><p>${c[2]}</p></div></div>`:"";
+ $("caseBtn").textContent=state.caseOpen?"Ocultar caso clínico":"🩷 Ver caso clínico da equipe";
+}
+function renderQuestion(){
+ const q=questions[state.q];
+ if(!state.questionOpen){$("questionArea").innerHTML=`<div class="card question"><h3>💙 Carta ${state.q+1} — ${q[0]}</h3><button id="revealQ">Revelar pergunta</button></div>`;$("revealQ").onclick=()=>{state.questionOpen=true;renderQuestion()};return}
+ $("questionArea").innerHTML=`<div class="card question"><h3>💙 ${q[0]}</h3><h3>${q[1]}</h3>${state.answerOpen?`<div class="answer"><b>Gabarito e explicação</b><p>${q[2]}</p><p><b>${state.wasWrong?"A equipe não avançou nesta rodada.":"Resposta correta! A equipe avançou uma casa."}</b></p><button id="nextTurn">${state.wasWrong?"Passar a vez":"Finalizar rodada e passar a vez"}</button></div>`:`<p>Ouça a resposta da equipe e escolha o resultado:</p><div class="actions"><button class="success" id="right">✓ Acertou — avançar</button><button class="danger" id="wrong">✕ Errou — revelar explicação</button></div>`}</div>`;
+ if(!state.answerOpen){
+  $("right").onclick=()=>{state.positions[state.turn]=Math.min(11,state.positions[state.turn]+1);state.scores[state.turn]++;state.answerOpen=true;state.wasWrong=false;render()};
+  $("wrong").onclick=()=>{state.answerOpen=true;state.wasWrong=true;renderQuestion()};
+ }else $("nextTurn").onclick=nextTurn;
+}
+function nextTurn(){
+ if(state.positions[state.turn]===11&&!state.wasWrong){
+  const t=teams[state.turn];$("winnerArea").innerHTML=`<div class="winner"><h2>🏆 Desafio final — ${t.name}</h2><p>Peça à equipe para explicar o caso clínico recebido, desde os primeiros cuidados até a avaliação e o acompanhamento.</p><p>Confira se mencionou higienização imediata, comunicação, avaliação urgente, investigação da exposição, medidas indicadas e acompanhamento.</p><button id="declareWinner">Confirmar vitória</button></div>`;
+  $("declareWinner").onclick=()=>{$("winnerArea").innerHTML=`<div class="winner"><h1>🎉 ${t.name} venceu!</h1><p>Parabéns pela conclusão da Rota da Biossegurança!</p><button onclick="location.reload()">Jogar novamente</button></div>`;$("questionArea").innerHTML="";$("caseArea").innerHTML="";$("turnBanner").innerHTML="Partida encerrada."};
+  $("questionArea").innerHTML="";return;
+ }
+ state.turn=(state.turn+1)%state.count;state.q=(state.q+1)%questions.length;state.questionOpen=false;state.answerOpen=false;state.wasWrong=false;state.caseOpen=false;render();
+}
+$("caseBtn").addEventListener("click",()=>{state.caseOpen=!state.caseOpen;renderCase()});
+$("restartBtn").addEventListener("click",()=>{if(confirm("Deseja reiniciar a partida?"))location.reload()});
+</script>
+</body>
+</html>
